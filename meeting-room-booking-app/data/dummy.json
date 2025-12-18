@@ -1,0 +1,83 @@
+{
+  "app_info": {
+    "name": "Meeting Room Booking App",
+    "version": "1.0.0",
+    "description": "A simple SPA for booking meeting rooms with user and admin dashboards"
+  },
+  "default_data": {
+    "users": [
+      {
+        "id": "1",
+        "name": "John Doe",
+        "email": "john@example.com",
+        "role": "user"
+      },
+      {
+        "id": "2",
+        "name": "Jane Smith",
+        "email": "jane@example.com",
+        "role": "user"
+      },
+      {
+        "id": "3",
+        "name": "Admin User",
+        "email": "admin@example.com",
+        "role": "admin"
+      }
+    ],
+    "rooms": [
+      {
+        "id": "1",
+        "name": "Conference Room A",
+        "capacity": 10,
+        "status": "available",
+        "facilities": ["Projector", "Video Conference", "Whiteboard"]
+      },
+      {
+        "id": "2",
+        "name": "Conference Room B",
+        "capacity": 8,
+        "status": "available",
+        "facilities": ["Projector", "Whiteboard"]
+      },
+      {
+        "id": "3",
+        "name": "Board Room",
+        "capacity": 12,
+        "status": "booked",
+        "facilities": ["Video Conference", "Phone System", "Smart TV"]
+      }
+    ],
+    "bookings": [
+      {
+        "id": "1",
+        "userId": "1",
+        "roomId": "3",
+        "date": "2023-12-15",
+        "time": "10:00",
+        "title": "Quarterly Planning",
+        "attendees": 8,
+        "status": "approved"
+      },
+      {
+        "id": "2",
+        "userId": "2",
+        "roomId": "1",
+        "date": "2023-12-16",
+        "time": "14:00",
+        "title": "Product Launch",
+        "attendees": 10,
+        "status": "pending"
+      }
+    ]
+  },
+  "app_config": {
+    "business_hours": {
+      "start": "08:00",
+      "end": "20:00"
+    },
+    "booking_duration": 60,
+    "max_attendees": 50,
+    "auto_approve_user_bookings": false
+  }
+}

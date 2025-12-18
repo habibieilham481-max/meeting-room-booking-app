@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room Booking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8f9fa;
+        }
+        
+        .app-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 1rem;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background: white;
+            border-right: 1px solid #e5e7eb;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .content-area {
+            margin-left: 250px;
+            padding: 1rem;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .status-badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .status-available {
+            background: #dcfce7;
+            color: #166534;
+        }
+        
+        .status-booked {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            min-width: 300px;
+            max-width: 500px;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 200px;
+            }
+            
+            .content-area {
+                margin-left: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">Menu</h2>
+                <div class="mb-4">
+                    <input 
+                        type="text" 
+                        placeholder="Type here to search" 
+                        class="w-full p-2 border border-gray-300 rounded"
+                        id="searchInput">
+                </div>
+            </div>
+            
+            <nav class="flex-1">
+                <ul class="space-y-2">
+                    <li>
+                        <a href="#home" class="nav-link block p-2 rounded hover:bg-gray-100">
+                            <i class="fas fa-home mr-2"></i> Home
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#rooms" class="nav-link block p-2 rounded hover:bg-gray-100">
+                            <i class="fas fa-door-open mr-2"></i> Rooms
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#booking" class="nav-link block p-2 rounded hover:bg-gray-100">
+                            <i class="fas fa-calendar-plus mr-2"></i> New Booking
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#my-bookings" class="nav-link block p-2 rounded hover:bg-gray-100">
+                            <i class="fas fa-calendar-check mr-2"></i> My Bookings
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#admin" class="nav-link block p-2 rounded hover:bg-gray-100">
+                            <i class="fas fa-chart-bar mr-2"></i> Admin
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="sidebar-footer mt-auto">
+                <div class="user-info p-2 bg-gray-50 rounded">
+                    <div class="text-sm font-medium" id="userName">Guest</div>
+                    <div class="text-xs text-gray-500" id="userRole">Not logged in</div>
+                </div>
+                <button id="loginBtn" class="btn btn-primary w-full mt-2">
+                    <i class="fas fa-sign-in-alt mr-2"></i> Login
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="content-area" id="contentArea">
+            <!-- Content will be dynamically loaded here -->
+            <div id="pageContent"></div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <h3 class="text-lg font-bold mb-4">Login</h3>
+            <input type="text" id="username" placeholder="Username" class="input-field">
+            <select id="role" class="input-field">
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+            </select>
+            <div class="flex space-x-2">
+                <button id="submitLogin" class="btn btn-primary flex-1">Login</button>
+                <button id="closeLogin" class="btn btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div class="modal" id="bookingModal">
+        <div class="modal-content">
+            <h3 class="text-lg font-bold mb-4">Book Room</h3>
+            <div id="bookingForm">
+                <!-- Booking form will be generated here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // App State
+        const state = {
+            currentUser: null,
+            currentPage: 'home',
+            rooms: [],
+            bookings: [],
+            users: []
+        };
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            setupEventListeners();
+            navigateTo('home');
+        });
+
+        // Load initial data
+        function loadData() {
+            // Load from localStorage or use default data
+            const savedRooms = localStorage.getItem('rooms');
+            const savedBookings = localStorage.getItem('bookings');
+            const savedUsers = localStorage.getItem('users');
+            const savedUser = localStorage.getItem('currentUser');
+
+            if (savedRooms) {
+                state.rooms = JSON.parse(savedRooms);
+            } else {
+                // Default rooms
+                state.rooms = [
+                    { id: '1', name: 'Conference Room A', capacity: 10, status: 'available' },
+                    { id: '2', name: 'Conference Room B', capacity: 8, status: 'available' },
+                    { id: '3', name: 'Board Room', capacity: 12, status: 'booked' },
+                    { id: '4', name: 'Meeting Room 1', capacity: 4, status: 'available' },
+                    { id: '5', name: 'Meeting Room 2', capacity: 6, status: 'available' }
+                ];
+                saveRooms();
+            }
+
+            if (savedBookings) {
+                state.bookings = JSON.parse(savedBookings);
+            } else {
+                // Default bookings
+                state.bookings = [
+                    { 
+                        id: '1', 
+                        userId: '1', 
+                        roomId: '3', 
+                        date: new Date().toISOString().split('T')[0], 
+                        time: '14:00',
+                        title: 'Team Meeting',
+                        status: 'approved'
+                    }
+                ];
+                saveBookings();
+            }
+
+            if (savedUsers) {
+                state.users = JSON.parse(savedUsers);
+            } else {
+                // Default users
+                state.users = [
+                    { id: '1', name: 'John Doe', role: 'user' },
+                    { id: '2', name: 'Jane Smith', role: 'user' },
+                    { id: '3', name: 'Admin', role: 'admin' }
+                ];
+                saveUsers();
+            }
+
+            if (savedUser) {
+                state.currentUser = JSON.parse(savedUser);
+                updateUserUI();
+            }
+        }
+
+        // Navigation
+        function setupEventListeners() {
+            // Navigation links
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const page = link.getAttribute('href').substring(1);
+                    navigateTo(page);
+                });
+            });
+
+            // Search input
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                const searchTerm = e.target.value.toLowerCase();
+                filterContent(searchTerm);
+            });
+
+            // Login button
+            document.getElementById('loginBtn').addEventListener('click', () => {
+                if (state.currentUser) {
+                    logout();
+                } else {
+                    showLoginModal();
+                }
+            });
+
+            // Login modal
+            document.getElementById('submitLogin').addEventListener('click', handleLogin);
+            document.getElementById('closeLogin').addEventListener('click', () => {
+                document.getElementById('loginModal').classList.remove('active');
+            });
+        }
+
+        function navigateTo(page) {
+            state.currentPage = page;
+            renderPage(page);
+            updateActiveNav();
+        }
+
+        function updateActiveNav() {
+            document.querySelectorAll('.nav-link').forEach(link => {
+                const page = link.getAttribute('href').substring(1);
+                if (page === state.currentPage) {
+                    link.classList.add('bg-blue-50', 'text-blue-600');
+                    link.classList.remove('hover:bg-gray-100');
+                } else {
+                    link.classList.remove('bg-blue-50', 'text-blue-600');
+                    link.classList.add('hover:bg-gray-100');
+                }
+            });
+        }
+
+        function renderPage(page) {
+            const content = document.getElementById('pageContent');
+            
+            switch(page) {
+                case 'home':
+                    renderHomePage(content);
+                    break;
+                case 'rooms':
+                    renderRoomsPage(content);
+                    break;
+                case 'booking':
+                    renderBookingPage(content);
+                    break;
+                case 'my-bookings':
+                    renderMyBookingsPage(content);
+                    break;
+                case 'admin':
+                    renderAdminPage(content);
+                    break;
+                default:
+                    renderHomePage(content);
+            }
+        }
+
+        // Page Rendering Functions
+        function renderHomePage(container) {
+            container.innerHTML = `
+                <div class="card">
+                    <h2 class="text-xl font-bold mb-4">Welcome to Room Booking System</h2>
+                    <p class="text-gray-600 mb-4">Book meeting rooms easily and efficiently.</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <h3 class="font-bold text-blue-700 mb-2">Total Rooms</h3>
+                            <p class="text-2xl font-bold">${state.rooms.length}</p>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg">
+                            <h3 class="font-bold text-green-700 mb-2">Available Now</h3>
+                            <p class="text-2xl font-bold">${state.rooms.filter(r => r.status === 'available').length}</p>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-lg">
+                            <h3 class="font-bold text-purple-700 mb-2">Today's Bookings</h3>
+                            <p class="text-2xl font-bold">${getTodayBookings().length}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8">
+                        <h3 class="font-bold mb-3">Quick Actions</h3>
+                        <div class="flex space-x-2">
+                            <button onclick="navigateTo('rooms')" class="btn btn-primary">
+                                <i class="fas fa-door-open mr-2"></i> Browse Rooms
+                            </button>
+                            <button onclick="navigateTo('booking')" class="btn btn-secondary">
+                                <i class="fas fa-calendar-plus mr-2"></i> New Booking
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRoomsPage(container) {
+            container.innerHTML = `
+                <div class="card">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-bold">Meeting Rooms</h2>
+                        <button onclick="navigateTo('booking')" class="btn btn-primary">
+                            <i class="fas fa-plus mr-2"></i> New Booking
+                        </button>
+                    </div>
+                    
+                    <div id="roomsList" class="space-y-3">
+                        ${renderRoomsList()}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRoomsList() {
+            return state.rooms.map(room => `
+                <div class="p-3 border rounded-lg hover:bg-gray-50 flex justify-between items-center">
+                    <div>
+                        <h4 class="font-medium">${room.name}</h4>
+                        <p class="text-sm text-gray-600">Capacity: ${room.capacity} people</p>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <span class="status-badge ${room.status === 'available' ? 'status-available' : 'status-booked'}">
+                            ${room.status === 'available' ? 'Available' : 'Booked'}
+                        </span>
+                        <button onclick="bookRoom('${room.id}')" 
+                                class="btn btn-primary text-sm ${room.status !== 'available' ? 'opacity-50 cursor-not-allowed' : ''}"
+                                ${room.status !== 'available' ? 'disabled' : ''}>
+                            Book
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderBookingPage(container) {
+            container.innerHTML = `
+                <div class="card">
+                    <h2 class="text-xl font-bold mb-4">New Booking</h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Select Room</label>
+                            <select id="bookingRoom" class="input-field">
+                                ${state.rooms.filter(r => r.status === 'available').map(room => 
+                                    `<option value="${room.id}">${room.name} (Capacity: ${room.capacity})</option>`
+                                ).join('')}
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Date</label>
+                            <input type="date" id="bookingDate" class="input-field" 
+                                   min="${new Date().toISOString().split('T')[0]}">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Time</label>
+                            <select id="bookingTime" class="input-field">
+                                <option value="09:00">09:00 AM</option>
+                                <option value="10:00">10:00 AM</option>
+                                <option value="11:00">11:00 AM</option>
+                                <option value="12:00">12:00 PM</option>
+                                <option value="13:00">01:00 PM</option>
+                                <option value="14:00">02:00 PM</option>
+                                <option value="15:00">03:00 PM</option>
+                                <option value="16:00">04:00 PM</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Meeting Title</label>
+                            <input type="text" id="bookingTitle" class="input-field" placeholder="Team meeting, etc.">
+                        </div>
+                        
+                        <button onclick="submitBooking()" class="btn btn-primary w-full">
+                            <i class="fas fa-calendar-check mr-2"></i> Confirm Booking
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderMyBookingsPage(container) {
+            if (!state.currentUser) {
+                container.innerHTML = `
+                    <div class="card">
+                        <div class="text-center py-8">
+                            <i class="fas fa-user-lock text-4xl text-gray-300 mb-4"></i>
+                            <h3 class="text-lg font-bold mb-2">Please Login</h3>
+                            <p class="text-gray-600 mb-4">You need to login to view your bookings</p>
+                            <button onclick="showLoginModal()" class="btn btn-primary">
+                                <i class="fas fa-sign-in-alt mr-2"></i> Login
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const userBookings = state.bookings.filter(b => b.userId === state.currentUser.id);
+            
+            container.innerHTML = `
+                <div class="card">
+                    <h2 class="text-xl font-bold mb-4">My Bookings</h2>
+                    
+                    ${userBookings.length === 0 ? `
+                        <div class="text-center py-8 text-gray-500">
+                            <i class="fas fa-calendar-times text-3xl mb-3"></i>
+                            <p>No bookings yet</p>
+                        </div>
+                    ` : `
+                        <div class="space-y-3">
+                            ${userBookings.map(booking => {
+                                const room = state.rooms.find(r => r.id === booking.roomId);
+                                return `
+                                    <div class="p-3 border rounded-lg flex justify-between items-center">
+                                        <div>
+                                            <h4 class="font-medium">${booking.title || 'Meeting'}</h4>
+                                            <p class="text-sm text-gray-600">
+                                                ${room ? room.name : 'Unknown Room'} • ${booking.date} at ${booking.time}
+                                            </p>
+                                        </div>
+                                        <div class="flex items-center space-x-3">
+                                            <span class="status-badge ${getBookingStatusClass(booking.status)}">
+                                                ${booking.status}
+                                            </span>
+                                            ${booking.status === 'pending' ? `
+                                                <button onclick="cancelBooking('${booking.id}')" class="text-red-600 text-sm">
+                                                    Cancel
+                                                </button>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function renderAdminPage(container) {
+            if (!state.currentUser || state.currentUser.role !== 'admin') {
+                container.innerHTML = `
+                    <div class="card">
+                        <div class="text-center py-8">
+                            <i class="fas fa-lock text-4xl text-gray-300 mb-4"></i>
+                            <h3 class="text-lg font-bold mb-2">Admin Access Required</h3>
+                            <p class="text-gray-600 mb-4">Please login as admin to access this page</p>
+                            <button onclick="showLoginModal()" class="btn btn-primary">
+                                <i class="fas fa-sign-in-alt mr-2"></i> Login as Admin
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const pendingBookings = state.bookings.filter(b => b.status === 'pending');
+            
+            container.innerHTML = `
+                <div class="card">
+                    <h2 class="text-xl font-bold mb-4">Admin Dashboard</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h3 class="font-bold mb-3">Pending Approvals</h3>
+                            ${pendingBookings.length === 0 ? `
+                                <p class="text-gray-500">No pending bookings</p>
+                            ` : `
+                                <div class="space-y-3">
+                                    ${pendingBookings.map(booking => {
+                                        const room = state.rooms.find(r => r.id === booking.roomId);
+                                        const user = state.users.find(u => u.id === booking.userId);
+                                        return `
+                                            <div class="p-3 border rounded-lg">
+                                                <h4 class="font-medium">${booking.title}</h4>
+                                                <p class="text-sm text-gray-600">
+                                                    ${user ? user.name : 'Unknown User'} • ${room ? room.name : 'Unknown Room'}
+                                                </p>
+                                                <p class="text-sm text-gray-600">${booking.date} at ${booking.time}</p>
+                                                <div class="flex space-x-2 mt-2">
+                                                    <button onclick="approveBooking('${booking.id}')" class="btn btn-primary text-sm">
+                                                        Approve
+                                                    </button>
+                                                    <button onclick="rejectBooking('${booking.id}')" class="btn btn-secondary text-sm">
+                                                        Reject
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            `}
+                        </div>
+                        
+                        <div>
+                            <h3 class="font-bold mb-3">System Stats</h3>
+                            <div class="space-y-3">
+                                <div class="p-3 bg-gray-50 rounded">
+                                    <div class="text-sm text-gray-600">Total Rooms</div>
+                                    <div class="text-xl font-bold">${state.rooms.length}</div>
+                                </div>
+                                <div class="p-3 bg-gray-50 rounded">
+                                    <div class="text-sm text-gray-600">Total Users</div>
+                                    <div class="text-xl font-bold">${state.users.length}</div>
+                                </div>
+                                <div class="p-3 bg-gray-50 rounded">
+                                    <div class="text-sm text-gray-600">Total Bookings</div>
+                                    <div class="text-xl font-bold">${state.bookings.length}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Helper Functions
+        function getBookingStatusClass(status) {
+            switch(status) {
+                case 'approved': return 'status-available';
+                case 'pending': return 'status-pending';
+                case 'rejected': return 'status-booked';
+                default: return 'status-pending';
+            }
+        }
+
+        function getTodayBookings() {
+            const today = new Date().toISOString().split('T')[0];
+            return state.bookings.filter(b => b.date === today);
+        }
+
+        // Booking Functions
+        function bookRoom(roomId) {
+            if (!state.currentUser) {
+                showLoginModal();
+                return;
+            }
+            
+            navigateTo('booking');
+            document.getElementById('bookingRoom').value = roomId;
+        }
+
+        function submitBooking() {
+            if (!state.currentUser) {
+                showLoginModal();
+                return;
+            }
+
+            const roomId = document.getElementById('bookingRoom').value;
+            const date = document.getElementById('bookingDate').value;
+            const time = document.getElementById('bookingTime').value;
+            const title = document.getElementById('bookingTitle').value;
+
+            if (!date) {
+                alert('Please select a date');
+                return;
+            }
+
+            // Check for conflicts
+            const conflict = state.bookings.find(b => 
+                b.roomId === roomId && 
+                b.date === date && 
+                b.time === time &&
+                b.status !== 'rejected'
+            );
+
+            if (conflict) {
+                alert('This room is already booked at the selected time');
+                return;
+            }
+
+            // Create booking
+            const newBooking = {
+                id: Date.now().toString(),
+                userId: state.currentUser.id,
+                roomId: roomId,
+                date: date,
+                time: time,
+                title: title,
+                status: 'pending',
+                createdAt: new Date().toISOString()
+            };
+
+            state.bookings.push(newBooking);
+            saveBookings();
+
+            // Update room status
+            const room = state.rooms.find(r => r.id === roomId);
+            if (room) {
+                room.status = 'booked';
+                saveRooms();
+            }
+
+            alert('Booking created successfully!');
+            navigateTo('my-bookings');
+        }
+
+        function cancelBooking(bookingId) {
+            if (confirm('Are you sure you want to cancel this booking?')) {
+                const booking = state.bookings.find(b => b.id === bookingId);
+                if (booking) {
+                    booking.status = 'cancelled';
+                    
+                    // Update room status
+                    const room = state.rooms.find(r => r.id === booking.roomId);
+                    if (room) {
+                        room.status = 'available';
+                        saveRooms();
+                    }
+                    
+                    saveBookings();
+                    navigateTo('my-bookings');
+                }
+            }
+        }
+
+        function approveBooking(bookingId) {
+            const booking = state.bookings.find(b => b.id === bookingId);
+            if (booking) {
+                booking.status = 'approved';
+                saveBookings();
+                navigateTo('admin');
+            }
+        }
+
+        function rejectBooking(bookingId) {
+            const booking = state.bookings.find(b => b.id === bookingId);
+            if (booking) {
+                booking.status = 'rejected';
+                
+                // Update room status
+                const room = state.rooms.find(r => r.id === booking.roomId);
+                if (room) {
+                    room.status = 'available';
+                    saveRooms();
+                }
+                
+                saveBookings();
+                navigateTo('admin');
+            }
+        }
+
+        // Auth Functions
+        function showLoginModal() {
+            document.getElementById('loginModal').classList.add('active');
+        }
+
+        function handleLogin() {
+            const username = document.getElementById('username').value;
+            const role = document.getElementById('role').value;
+
+            if (!username.trim()) {
+                alert('Please enter a username');
+                return;
+            }
+
+            // Find or create user
+            let user = state.users.find(u => u.name === username && u.role === role);
+            if (!user) {
+                user = {
+                    id: Date.now().toString(),
+                    name: username,
+                    role: role
+                };
+                state.users.push(user);
+                saveUsers();
+            }
+
+            state.currentUser = user;
+            localStorage.setItem('currentUser', JSON.stringify(user));
+
+            document.getElementById('loginModal').classList.remove('active');
+            updateUserUI();
+
+            // Navigate based on role
+            if (role === 'admin') {
+                navigateTo('admin');
+            } else {
+                navigateTo('my-bookings');
+            }
+        }
+
+        function logout() {
+            state.currentUser = null;
+            localStorage.removeItem('currentUser');
+            updateUserUI();
+            navigateTo('home');
+        }
+
+        function updateUserUI() {
+            const userName = document.getElementById('userName');
+            const userRole = document.getElementById('userRole');
+            const loginBtn = document.getElementById('loginBtn');
+
+            if (state.currentUser) {
+                userName.textContent = state.currentUser.name;
+                userRole.textContent = state.currentUser.role === 'admin' ? 'Administrator' : 'User';
+                loginBtn.innerHTML = '<i class="fas fa-sign-out-alt mr-2"></i> Logout';
+            } else {
+                userName.textContent = 'Guest';
+                userRole.textContent = 'Not logged in';
+                loginBtn.innerHTML = '<i class="fas fa-sign-in-alt mr-2"></i> Login';
+            }
+        }
+
+        // Search Function
+        function filterContent(searchTerm) {
+            if (searchTerm) {
+                const filteredRooms = state.rooms.filter(room =>
+                    room.name.toLowerCase().includes(searchTerm) ||
+                    room.capacity.toString().includes(searchTerm)
+                );
+
+                if (state.currentPage === 'rooms') {
+                    const roomsList = document.getElementById('roomsList');
+                    if (roomsList) {
+                        roomsList.innerHTML = filteredRooms.map(room => `
+                            <div class="p-3 border rounded-lg hover:bg-gray-50 flex justify-between items-center">
+                                <div>
+                                    <h4 class="font-medium">${room.name}</h4>
+                                    <p class="text-sm text-gray-600">Capacity: ${room.capacity} people</p>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <span class="status-badge ${room.status === 'available' ? 'status-available' : 'status-booked'}">
+                                        ${room.status === 'available' ? 'Available' : 'Booked'}
+                                    </span>
+                                    <button onclick="bookRoom('${room.id}')" 
+                                            class="btn btn-primary text-sm ${room.status !== 'available' ? 'opacity-50 cursor-not-allowed' : ''}"
+                                            ${room.status !== 'available' ? 'disabled' : ''}>
+                                        Book
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                }
+            } else {
+                // If search is cleared, re-render current page
+                renderPage(state.currentPage);
+            }
+        }
+
+        // Data Persistence
+        function saveRooms() {
+            localStorage.setItem('rooms', JSON.stringify(state.rooms));
+        }
+
+        function saveBookings() {
+            localStorage.setItem('bookings', JSON.stringify(state.bookings));
+        }
+
+        function saveUsers() {
+            localStorage.setItem('users', JSON.stringify(state.users));
+        }
+
+        // Make functions globally available
+        window.navigateTo = navigateTo;
+        window.bookRoom = bookRoom;
+        window.submitBooking = submitBooking;
+        window.cancelBooking = cancelBooking;
+        window.approveBooking = approveBooking;
+        window.rejectBooking = rejectBooking;
+        window.showLoginModal = showLoginModal;
+    </script>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</body>
+</html>
